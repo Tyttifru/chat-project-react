@@ -4,7 +4,7 @@ import { useState } from 'react';
 import LoginForm from './LoginForm';
 import RegisterForm from './RegisterForm';
 
-function LoginScreen({ onLogin }) {
+function LoginScreen() {
 
     const [isFlipped, setIsFlipped] = useState(false);
 
@@ -14,12 +14,10 @@ function LoginScreen({ onLogin }) {
                 <div className={`flip-card-inner ${isFlipped ? 'flipped' : ''}`}>
 
                     <LoginForm 
-                        onSuccess={onLogin} 
                         onSwitchToRegister={() => setIsFlipped(true)} 
                     />
                     
-                    <RegisterForm 
-                        onSuccess={onLogin}
+                    <RegisterForm
                         onSwitchToLogin={() => setIsFlipped(false)} 
                     />
                     

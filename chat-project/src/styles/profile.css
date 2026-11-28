@@ -104,3 +104,39 @@
 .profile-save-btn--saved:hover {
     background-color: #05b30d;
 }
+
+.profile-status {
+    padding: 20px;
+    text-align: center;
+    color: var(--color-text-muted);
+}
+
+.profile-status--error {
+    color: var(--color-danger);
+}
+
+.profile-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.profile-input-readonly {
+    background-color: var(--color-bg);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+}
+
+.profile-save-btn--saved {
+    background-color: #05b30d;
+}
+
+.profile-save-btn--saved:hover {
+    background-color: #05b30d;
+}
+
+.profile-save-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}

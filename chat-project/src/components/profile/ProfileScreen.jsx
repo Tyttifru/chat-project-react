@@ -1,38 +1,58 @@
 import '../../styles/profile.css';
-
-import { useState, useRef, useEffect } from 'react';
-import { getCurrentUser, getUserProfile, saveUserProfile } from '../../services/storage';
+import { useState, useEffect } from 'react';
+import { useUserStore } from '../../store/useUserStore';
+import { getMe, updateMe } from '../../services/api';
 
 function ProfileScreen() {
-    const currentUser = getCurrentUser();
-    const initialProfile = getUserProfile(currentUser);
+    const { user, updateProfile } = useUserStore();
 
-    const [firstName, setFirstName] = useState(initialProfile.firstName);
-    const [lastName, setLastName] = useState(initialProfile.lastName);
-    const [age, setAge] = useState(initialProfile.age);
+    const [firstName, setFirstName] = useState(user?.first_name || '');
+    const [lastName, setLastName] = useState(user?.last_name || '');
+    
+    const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
-
-    const saveTimerRef = useRef(null);
+    const [error, setError] = useState('');
 
     useEffect(() => {
-        return () => {
-            if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-        };
-    }, []);
+        let cancelled = false;
+        getMe()
+            .then((data) => {
+                if (cancelled) return;
+                updateProfile(data);
+                setFirstName(data.first_name || '');
+                setLastName(data.last_name || '');
+            })
+            .catch((err) => {
+                if (!cancelled) setError(err.message);
+            });
+        return () => { cancelled = true; };
+    }, [updateProfile]);
 
-    const handleSave = (e) => {
+    const handleSave = async (e) => {
         e.preventDefault();
-
-        saveUserProfile(currentUser, {
-            firstName: firstName.trim(),
-            lastName: lastName.trim(),
-            age: age.trim()
-        });
-
-        setSaved(true);
-        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = setTimeout(() => setSaved(false), 1500);
+        setError('');
+        setSaving(true);
+        
+        try {
+            const updated = await updateMe({ 
+                first_name: firstName.trim(), 
+                last_name: lastName.trim() 
+            });
+            
+            updateProfile(updated);
+            setTimeout(() => setSaved(false), 1500);
+            
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setSaving(false);
+        }
     };
+
+    if (!user) return null;
+
+    const displayName = user.first_name || user.username;
+    const avatarLetter = displayName ? displayName.charAt(0).toUpperCase() : '?';
 
     return (
         <div className="screen active" id="profile-screen">
@@ -42,17 +62,34 @@ function ProfileScreen() {
                 </div>
 
                 <div className="profile-avatar">
-                    {currentUser ? currentUser.charAt(0).toUpperCase() : '?'}
+                    {user.avatar_url ? (
+                        <img src={user.avatar_url} alt={displayName} />
+                    ) : (
+                        avatarLetter
+                    )}
                 </div>
 
                 <form className="profile-form" onSubmit={handleSave}>
+                    
+                    <div className="profile-field">
+                        <label>Логин</label>
+                        <input 
+                            type="text" 
+                            value={user.username || ''} 
+                            readOnly 
+                            className="profile-input-readonly"
+                            title="Логин изменить нельзя"
+                        />
+                    </div>
+
                     <div className="profile-field">
                         <label>Имя</label>
                         <input
                             type="text"
                             value={firstName}
-                            onChange={(e) => setFirstName(e.target.value)}
+                            onChange={(e) => { setFirstName(e.target.value); if (error) setError(''); }}
                             placeholder="Введите имя"
+                            disabled={saving}
                         />
                     </div>
 
@@ -61,26 +98,20 @@ function ProfileScreen() {
                         <input
                             type="text"
                             value={lastName}
-                            onChange={(e) => setLastName(e.target.value)}
+                            onChange={(e) => { setLastName(e.target.value); if (error) setError(''); }}
                             placeholder="Введите фамилию"
+                            disabled={saving}
                         />
                     </div>
 
-                    <div className="profile-field">
-                        <label>Возраст</label>
-                        <input
-                            type="number"
-                            value={age}
-                            onChange={(e) => setAge(e.target.value)}
-                            placeholder="Введите возраст"
-                        />
-                    </div>
-
-                    <button
-                        type="submit"
-                        className={`profile-save-btn ${saved ? 'profile-save-btn--saved' : ''}`}
+                    {error && <div className="error-message">{error}</div>}
+                    
+                    <button 
+                        type="submit" 
+                        className={`profile-save-btn ${saved ? 'profile-save-btn--saved' : ''}`} 
+                        disabled={saving}
                     >
-                        {saved ? 'Сохранено ✓' : 'Сохранить изменения'}
+                        {saving ? 'Сохранение...' : 'Сохранить изменения'}
                     </button>
                 </form>
             </div>
